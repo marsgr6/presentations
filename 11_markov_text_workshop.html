@@ -89,6 +89,10 @@
     font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer;
     background: var(--accent); color: var(--card);
   }
+  a.btn {
+    display: inline-block; font-weight: 600; text-decoration: none; border-radius: 8px; padding: 10px 16px;
+    background: var(--accent); color: var(--card);
+  }
   button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
   .saved { color: var(--muted); font-size: .85rem; align-self: center; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
@@ -129,7 +133,7 @@
 <main>
   <header>
     <h1>Workshop: Markov chain text generator</h1>
-    <p>Models &amp; Simulation · Week 10 · Independent work</p>
+    <p>Models &amp; Simulation · Week 11 · Independent work</p>
   </header>
 
   <nav>
@@ -157,8 +161,12 @@
                                                       │
   start word ─► sample next word from P[current, :] ─► repeat ─► sentence</pre>
     <div class="callout">
-      You need: the notebook <code>14_markov_text_generation_STUDENT.ipynb</code>, what we covered on Markov chains (transition matrix, random walks) and basic pandas and networkx.
+      You need: the workshop notebook, what we covered on Markov chains (transition matrix, random walks) and basic pandas and networkx.
     </div>
+    <div class="actions">
+      <a class="btn" href="https://colab.research.google.com/github/marsgr6/presentations/blob/master/11_markov_text_generation_STUDENT.ipynb" target="_blank" rel="noopener">Open the notebook in Colab</a>
+    </div>
+    <p class="hint">In Colab, first click <strong>File → Save a copy in Drive</strong> and work in your copy. Otherwise your changes are not saved.</p>
   </section>
 
   <section id="ai">
@@ -606,7 +614,7 @@ document.getElementById("checkHk").addEventListener("click", () => {
 });
 
 // Autosave in this browser only (survives a page reload)
-const KEY = "markov-workshop-w10";
+const KEY = "markov-workshop-w11";
 function save() {
   const data = {};
   document.querySelectorAll("[data-save]").forEach(el => {
@@ -646,7 +654,7 @@ document.getElementById("dlBtn").addEventListener("click", () => {
   const name = document.getElementById("student").value.trim();
   if (!name) { alert("Please write your full name first (Hand-in section)."); document.getElementById("student").focus(); return; }
   const { right, lines } = mcqResults();
-  let out = `MARKOV TEXT GENERATOR WORKSHOP - WEEK 10\nStudent: ${name}\nDate: ${new Date().toLocaleString()}\n\n`;
+  let out = `MARKOV TEXT GENERATOR WORKSHOP - WEEK 11\nStudent: ${name}\nDate: ${new Date().toLocaleString()}\n\n`;
   out += `PART A - CONCEPT CHECK (score ${right}/${QUESTIONS.length})\n`;
   lines.forEach(({ i, chosen, ok }) => {
     out += `A${i + 1}. ${chosen === null ? "(no answer)" : QUESTIONS[i].o[chosen]} [${ok ? "correct" : "incorrect"}]\n`;
