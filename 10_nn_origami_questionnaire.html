@@ -294,7 +294,7 @@ const EXP = [
          <tr><td>5–8</td><td>0.10–0.71</td><td>never (pentagon or collapse)</td></tr>
          <tr><td>10–16</td><td>0.66–0.77</td><td>never</td></tr>
          <tr><td>24</td><td>0.75–0.85</td><td>never</td></tr>
-         <tr><td>32</td><td>0.77–0.93</td><td>2 of 3 seeds</td></tr>
+         <tr><td>32</td><td>0.77–0.93</td><td>1 of 3 seeds (another at 0.899)</td></tr>
          <tr><td>48</td><td>0.90–0.93</td><td>every seed</td></tr>
          <tr><td>64</td><td>0.93–0.94</td><td>every seed</td></tr></table>
          <p>With the <em>default</em> initialisation (zero biases, so every crease starts through the centre), even 64 units only reached 0.81–0.84 in 1500 epochs. Compare: the deep residual net with 3 blocks of width 8 reached 0.91–0.93 with 200 epochs and no tuning.</p>
@@ -383,7 +383,7 @@ const OPEN = [
   { id: "c5", q: "Optimization challenge: what did you try, what worked, what didn't, and why do you think so?",
     m: `<p>There is no single right answer; good answers report <strong>controlled experiments</strong> (change one thing at a time, several seeds, test IoU). Things that usually matter:</p>
         <p>• <strong>Where the creases start.</strong> With the default initialisation (Glorot weights, zero biases) every crease passes through the origin, so they all start bunched at the centre of the star. Random biases spread them out, but if the weights are small the creases can end up outside the square, where they do nothing. Creases must start <em>inside the data</em>.<br>
-        In our reference runs, the same 32-unit net reached IoU 0.69–0.76 with zero biases (1500 epochs), and 0.77–0.93, with two of three seeds ≥ 0.90, with biases drawn from U(−1, 1) (1000 epochs), the rest unchanged.<br>
+        In our reference runs, the same 32-unit net reached IoU 0.69–0.76 with zero biases (1500 epochs), and 0.77–0.93 (0.93, 0.899 and 0.77: one clear pass, one just short), with biases drawn from U(−1, 1) (1000 epochs), the rest unchanged.<br>
         • <strong>Learning-rate schedule.</strong> Larger learning rate first (to get out of the pentagon), then decay (cosine or exponential) to sharpen the tips.<br>
         • <strong>Longer training</strong> (1000+ epochs): the tips are small areas with few points; their gradient is weak.<br>
         • <strong>Restarts:</strong> the result depends strongly on the seed; keeping the best of 3–5 runs is legitimate if you evaluate on the test set only once at the end (or better, choose with a validation set).<br>
