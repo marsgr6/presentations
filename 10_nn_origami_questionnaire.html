@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neural Net Origami</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1c1c1e; --muted: #5f6368; --line: #e2e0d8;
+    --accent: #6a3fb5; --accent-soft: #efe8fa; --ok: #1f7a4d; --ok-soft: #e3f3ea;
+    --bad: #b3261e; --bad-soft: #fbe9e7; --warn: #8a5a00; --warn-soft: #fdf2dc; --code: #f0efe9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141416; --card: #1e1f22; --ink: #ececec; --muted: #a3a6ab; --line: #34363b;
+      --accent: #b79cf0; --accent-soft: #2a2238; --ok: #6fcf97; --ok-soft: #1c3127;
+      --bad: #f28b82; --bad-soft: #3a2220; --warn: #f2c26b; --warn-soft: #3a2f1a; --code: #2a2b2f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141416; --card: #1e1f22; --ink: #ececec; --muted: #a3a6ab; --line: #34363b;
+    --accent: #b79cf0; --accent-soft: #2a2238; --ok: #6fcf97; --ok-soft: #1c3127;
+    --bad: #f28b82; --bad-soft: #3a2220; --warn: #f2c26b; --warn-soft: #3a2f1a; --code: #2a2b2f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 840px; margin: 0 auto; padding: 32px 16px 80px; }
+  header h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 6px; }
+  header p { color: var(--muted); margin: 0; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 8px; }
+  nav a { font-size: .875rem; text-decoration: none; color: var(--accent); background: var(--accent-soft);
+          padding: 4px 12px; border-radius: 999px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+            padding: 20px 22px; margin-top: 20px; }
+  h2 { font-size: 1.25rem; margin: 0 0 12px; }
+  h3 { font-size: 1rem; margin: 18px 0 6px; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft);
+             padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+  .hint { color: var(--muted); font-size: .875rem; font-weight: normal; }
+  label.field { display: block; font-weight: 600; margin: 14px 0 4px; }
+  input[type=text], textarea, select { width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  textarea { min-height: 96px; resize: vertical; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input.right { border-color: var(--ok); } input.wrong { border-color: var(--bad); }
+  .q { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+  .q:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+  .q p.prompt { font-weight: 600; margin: 0 0 8px; }
+  .opts label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; margin: 4px 0;
+                border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+  .opts label:hover { border-color: var(--accent); }
+  .opts input { margin-top: 5px; }
+  .fb { margin-top: 8px; padding: 8px 12px; border-radius: 8px; font-size: .92rem; display: none; }
+  .fb.ok { display: block; background: var(--ok-soft); color: var(--ok); }
+  .fb.bad { display: block; background: var(--bad-soft); color: var(--bad); }
+  .fb.warn { display: block; background: var(--warn-soft); color: var(--warn); }
+  .explain { display: none; margin-top: 8px; padding: 12px 14px; border-radius: 8px; background: var(--code);
+             font-size: .93rem; }
+  .explain.show { display: block; }
+  .explain p { margin: 0 0 8px; } .explain p:last-child { margin-bottom: 0; }
+  .explain strong { color: var(--accent); }
+  .score { font-weight: 600; margin-top: 14px; }
+  .actions, .row-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer;
+           background: var(--accent); color: var(--card); }
+  a.btn { display: inline-block; font-weight: 600; text-decoration: none; border-radius: 8px; padding: 10px 16px;
+          background: var(--accent); color: var(--card); }
+  button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button.small { padding: 5px 10px; font-size: .85rem; font-weight: 500; }
+  button[aria-pressed="true"] { background: var(--accent); color: var(--card); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .saved { color: var(--muted); font-size: .85rem; }
+  .self { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; font-size: .875rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; }
+  th { background: var(--card); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  @media (max-width: 620px) { .grid2 { grid-template-columns: 1fr; } }
+  @media print { nav, .actions, .row-btns, button { display: none !important; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>What is a neural network doing? 🗞️✂️</h1>
+    <p>IA2 · Week 10 · Autonomous lab · Questionnaire</p>
+  </header>
+  <nav>
+    <a href="#intro">Start</a><a href="#partA">A · Concepts</a><a href="#partB">B · Your experiments</a>
+    <a href="#partC">C · Explain it</a><a href="#hand">Hand in</a>
+  </nav>
+
+  <section id="intro">
+    <h2>How this page works</h2>
+    <p>Work through the notebook first, then answer here. Every answer is checked on the spot. After you answer, a <strong>full explanation</strong> unlocks: read it even when you were right, because it often goes further than the question.</p>
+    <div class="actions" style="margin-top:0">
+      <a class="btn" href="https://colab.research.google.com/github/marsgr6/presentations/blob/master/10_nn_origami_STUDENT.ipynb" target="_blank" rel="noopener">Open the notebook in Colab</a>
+    </div>
+    <p class="hint">In Colab, first click <strong>File → Save a copy in Drive</strong> and work in your copy; otherwise your changes are not saved.</p>
+    <div class="callout">The big idea of the lab: a ReLU network treats the input plane like a <strong>sheet of paper</strong>. Each layer <strong>folds, stretches and bends</strong> it, until the last neuron can separate the classes with <strong>one straight cut</strong>.</div>
+    <label class="field" for="student">Full name</label>
+    <input type="text" id="student" data-save autocomplete="name">
+    <p class="hint">Your answers are saved in this browser only. At the end, click <strong>Download my answers</strong> and submit the file together with your notebook.</p>
+  </section>
+
+  <section id="partA">
+    <h2>Part A · Concept check</h2>
+    <p class="hint">Pick one answer and click <strong>Check</strong>. A wrong answer gives a hint; a right answer unlocks the explanation.</p>
+    <div id="mcq"></div>
+    <div class="score" id="scoreA" aria-live="polite"></div>
+  </section>
+
+  <section id="partB">
+    <h2>Part B · Your experiments</h2>
+    <p class="hint">Copy the numbers from <em>your</em> notebook. Results vary with seeds, so the checker accepts a range. If your value is far off, the hint tells you what to look at. After checking, compare with the reference runs in the explanation.</p>
+    <div id="exp"></div>
+    <div class="actions"><button type="button" id="checkB">Check my results</button></div>
+    <div class="score" id="scoreB" aria-live="polite"></div>
+  </section>
+
+  <section id="partC">
+    <h2>Part C · Explain it in your own words</h2>
+    <p class="hint">3–6 lines each. Once you have written at least two sentences, <strong>Compare with a model answer</strong> unlocks. Read it, mark how close you were, and improve your answer if you want.</p>
+    <div id="open"></div>
+  </section>
+
+  <section id="hand">
+    <h2>Hand in</h2>
+    <ol>
+      <li>The notebook with all outputs (Colab: <strong>File → Download → Download .ipynb</strong>).</li>
+      <li>The answers file from this page.</li>
+    </ol>
+    <div class="actions">
+      <button type="button" id="dlBtn">Download my answers</button>
+      <button type="button" class="secondary" id="printBtn">Print / save as PDF</button>
+      <span class="saved" id="saved"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+// ===================== PART A =====================
+const MCQ = [
+  { q: "About 17% of the points are inside the star. What accuracy does a model get if it always answers \"outside\"?",
+    o: ["About 50%", "About 17%", "About 83%", "0%, it is always wrong"], a: 2,
+    hint: "It is right for every point that really is outside.",
+    ex: `<p>It is right on every outside point, so its accuracy is the fraction of outside points: <strong>about 83%</strong>, without learning anything.</p>
+         <p>That is why accuracy is a poor score for this lab. A network stuck on a pentagon gets ~93–94% accuracy and looks "good", yet it misses all five tips. <strong>IoU</strong> (overlap of predicted and true star divided by their union) ignores the easy outside region and is 0 for the lazy model. Whenever classes are imbalanced, look at a metric that focuses on the minority class (IoU, F1, recall, precision) and at the picture.</p>` },
+  { q: "In a shallow net with 2 inputs, what does ONE hidden ReLU neuron do to the plane?",
+    o: ["It draws a circle around a region", "It creases the plane along a straight line that crosses the whole plane: flat on one side, a ramp on the other",
+        "It creates a straight segment that ends where the data ends", "It draws a curve that adapts to the data"], a: 1,
+    hint: "Write the neuron as ReLU(w₁x + w₂y + b). Where is it zero, and what shape is the set where w₁x + w₂y + b = 0?",
+    ex: `<p>The neuron computes <code>ReLU(w₁x + w₂y + b)</code>. It is exactly 0 on one side of the line <code>w₁x + w₂y + b = 0</code> and grows linearly on the other. So it puts a <strong>straight crease</strong> in the paper, and that line is <strong>infinite</strong>: it cannot bend and cannot stop halfway.</p>
+         <p>The output neuron adds up these ramps with weights <code>v_j</code>. That is the whole shallow network: a weighted sum of creases along full lines. Keep this in mind: it explains almost everything you saw in Part 2.</p>` },
+  { q: "At most how many flat (linear) pieces can 10 straight creases cut the plane into?",
+    o: ["10", "20", "56", "1024"], a: 2,
+    hint: "Use the formula from the notebook: 1 + n + n(n−1)/2.",
+    ex: `<p>1 + 10 + 45 = <strong>56</strong>. Each new line can cross all previous lines, and every crossing adds a piece. The bound grows like <strong>n²/2</strong>: polynomially.</p>
+         <p>1024 = 2¹⁰ would be every on/off pattern of 10 neurons, but in 2D most patterns are impossible for a single layer. Inside the square you usually count fewer than the bound, because some crossings happen outside the square.</p>` },
+  { q: "What can you say about the decision boundary of a shallow ReLU network?",
+    o: ["It is a smooth curve", "It is made of straight segments, and it can only change direction where it meets a crease",
+        "It is always convex", "It is always one of the crease lines"], a: 1,
+    hint: "Inside one flat piece, the network is a plain linear function. What does the 0.5 level set of a linear function look like?",
+    ex: `<p>Inside each flat piece the network is linear, so its boundary there is a <strong>straight segment</strong>. The boundary can only turn at a crease, so each of the star's 10 corners (5 tips, 5 notches) must lie on a crease. One crease can serve two corners if they are aligned: in a pentagram, the 10 corners lie on just 5 lines. You will use exactly that in Part 6.</p>
+         <p>It is <em>not</em> always convex (you can build non-convex shapes with negative output weights), but with few creases the easiest shape gradient descent finds is a <strong>convex pentagon</strong>: 5 creases, one per side, which already gets ~93% accuracy.</p>` },
+  { q: "The 3-block deep net produced thousands of flat pieces; the 10-unit shallow net, a few dozen. Why so many more?",
+    o: ["Because it has 10 times more parameters", "Because each layer folds a sheet that is already folded, so the number of pieces can multiply layer after layer",
+        "Because of the residual connections only", "Because it was trained for longer"], a: 1,
+    hint: "If you fold a paper twice and then cut it once, how many cuts appear when you unfold it?",
+    ex: `<p>A layer applied after another layer does not see the plane: it sees the <strong>already folded</strong> sheet. A single new crease in that folded space unfolds into many creases in the original plane, one per layer of paper it passes through. So the number of pieces can <strong>multiply</strong> with depth (exponential growth), while one wide layer only adds them (~n²/2).</p>
+         <p>This is the classic result of Montúfar et al. (2014), "On the number of linear regions of deep neural networks". The deep net has ~11× the parameters of the 10-unit net but ~40× or more the pieces. Same budget, more folds: that is the main <strong>efficiency argument for depth</strong>.</p>` },
+  { q: "In the origami view, the straight-cut accuracy climbs layer after layer (≈0.83 → 0.93 → 0.98 → 0.99). What does that mean?",
+    o: ["The network is memorising the training data", "Each layer moves the points so the two classes become easier to separate with a straight cut; the last neuron only needs one cut",
+        "PCA is improving the accuracy", "The hidden layers are already doing the classification themselves"], a: 1,
+    hint: "The probe is just a logistic regression: a single straight cut. What is changing between panels, the cut or the space?",
+    ex: `<p>The probe is the same simple tool in every panel: <strong>one straight cut</strong>. Only the space changes. So the hidden layers act as a <strong>learned change of coordinates</strong> that bends the star into a corner, where one cut is enough. The output neuron is exactly such a cut in the last hidden space.</p>
+         <p>PCA does not create the folds: it is a linear projection used only to <em>look</em> at 8 dimensions on a 2D screen. The probe is computed on the full 8D space. This "transform until linearly separable" view is how we interpret all deep classifiers, including the last layer of an image CNN.</p>` },
+  { q: "What does a residual connection h_out = ReLU(h_in + F(h_in)) give the network?",
+    o: ["More neurons", "A direct path: the block can start close to doing nothing (identity), and the gradient can flow back through the + without passing through F",
+        "It removes the need for activation functions", "It prevents overfitting"], a: 1,
+    hint: "Differentiate h_in + F(h_in) with respect to h_in.",
+    ex: `<p>The derivative of <code>h_in + F(h_in)</code> is <code>I + F′(h_in)</code>. The <strong>"I"</strong> is a highway: even if <code>F′</code> is tiny or zero (dead ReLUs, small weights), the gradient still reaches earlier layers. Without the shortcut, the gradient is a product of many <code>F′</code> factors, which can shrink to zero across 20 layers.</p>
+         <p>In origami terms: each block only has to add a <strong>small correction fold</strong> to the current sheet instead of rebuilding it. A block that is not useful can simply leave the sheet almost as it is.</p>` },
+  { q: "Some runs gave IoU = 0: the model says \"outside\" everywhere. What is the most likely cause?",
+    o: ["The learning rate was too low", "The data are wrong", "ReLUs died: their input became negative for every point, so output AND gradient are 0, and training cannot bring them back",
+        "IoU is computed incorrectly"], a: 2,
+    hint: "What is the gradient of ReLU(z) when z < 0?",
+    ex: `<p>For z &lt; 0, ReLU(z) = 0 and its gradient is 0. If a neuron's crease moves so that <strong>all data lie on its flat side</strong>, it never fires again and never gets a gradient: a <strong>dead ReLU</strong>. If enough neurons die, the easiest remaining solution is the constant "outside" answer (83% accuracy, IoU 0), and the loss stops improving.</p>
+         <p>It happens more often with <strong>very few units</strong> (losing 2 of 3 is fatal) and in <strong>deep plain</strong> stacks (one dead layer blocks everything behind it). Remedies: initialisation that keeps creases inside the data, a sensible learning rate, residual connections, restarts with other seeds, or leaky ReLU.</p>` },
+  { q: "Someone says: \"A star has 10 sides, so 10 neurons give 10 half-planes and the output neuron ANDs them together.\" What is wrong?",
+    o: ["Nothing, that is exactly how the hand-built net works", "An AND (intersection) of half-planes is always convex: it can only give a polygon like the pentagon, never a star. The hand-built net instead uses pairs of ReLUs to make 5 sharp steps and says \"inside if at least 4 of 5\"",
+        "A neural network cannot compute an AND", "The output neuron needs a ReLU instead of a sigmoid"], a: 1,
+    hint: "Draw two half-planes and intersect them. Then three. Can the result ever have a notch?",
+    ex: `<p>The intersection of half-planes is always <strong>convex</strong>: if two points are inside every half-plane, the whole segment between them is too. A star has notches, so it is <strong>not</strong> an intersection of half-planes. "AND of 10 sides" describes the <strong>pentagon trap</strong>, not the star.</p>
+         <p>Two more details. A single ReLU is a <strong>ramp</strong>, not an on/off half-plane; a sharp step across a line needs <strong>two</strong> ReLUs with the same direction and slightly different biases: <code>ReLU(z + 0.5) − ReLU(z − 0.5)</code> goes from 0 to 1. And the pentagram's 10 sides lie on only <strong>5 lines</strong>; a point is inside the star exactly when it is on the inner side of <strong>at least 4 of the 5 lines</strong> (centre: 5 of 5; tips: 4 of 5; outside: 3 or fewer). So: 5 lines × 2 ReLUs = 10 neurons, and the output neuron is a <strong>threshold on a count</strong>, not an AND.</p>
+         <p>The idea "10 neurons are enough in theory, but training does not find them" is correct; the "AND" picture of <em>how</em> is not.</p>` },
+];
+
+const mcqBox = document.getElementById("mcq");
+const mcqState = {};
+MCQ.forEach((it, i) => {
+  const d = document.createElement("div"); d.className = "q";
+  d.innerHTML = `<p class="prompt">A${i + 1}. ${it.q}</p><div class="opts"></div>
+    <div class="row-btns"><button type="button" class="secondary small" data-check="${i}">Check</button></div>
+    <div class="fb" id="fbA${i}"></div><div class="explain" id="exA${i}">${it.ex}</div>`;
+  const opts = d.querySelector(".opts");
+  it.o.forEach((t, j) => {
+    const l = document.createElement("label");
+    const inp = document.createElement("input"); inp.type = "radio"; inp.name = "a" + i; inp.value = j; inp.dataset.save = "";
+    const s = document.createElement("span"); s.textContent = t;
+    l.append(inp, s); opts.append(l);
+  });
+  mcqBox.append(d);
+});
+function checkA(i, silent) {
+  const sel = document.querySelector(`input[name=a${i}]:checked`);
+  const fb = document.getElementById("fbA" + i);
+  if (!sel) { if (!silent) { fb.className = "fb bad"; fb.textContent = "Pick an answer first."; } return; }
+  const ok = Number(sel.value) === MCQ[i].a;
+  mcqState[i] = mcqState[i] || { tries: 0, first: null };
+  if (!silent) { mcqState[i].tries++; if (mcqState[i].first === null) mcqState[i].first = ok; }
+  fb.className = "fb " + (ok ? "ok" : "bad");
+  fb.textContent = ok ? "Correct. Read the explanation below." : "Not quite. Hint: " + MCQ[i].hint;
+  if (ok) document.getElementById("exA" + i).classList.add("show");
+  updateScoreA(); save();
+}
+function updateScoreA() {
+  const right = MCQ.filter((it, i) => { const s = document.querySelector(`input[name=a${i}]:checked`); return s && Number(s.value) === it.a; }).length;
+  const first = Object.values(mcqState).filter(s => s.first).length;
+  document.getElementById("scoreA").textContent = `Correct now: ${right} / ${MCQ.length} · right at the first try: ${first}`;
+}
+mcqBox.addEventListener("click", e => { const b = e.target.closest("[data-check]"); if (b) checkA(Number(b.dataset.check)); });
+
+// ===================== PART B =====================
+const EXP = [
+  { id: "b1", label: "B1. Test IoU of your 10-unit shallow net with the default training (Part 2).", kind: "num",
+    lo: 0.5, hi: 0.8, tooLow: "Very low: is it one of the collapsed runs (IoU ≈ 0)? Try another seed, and check that you used X_test, y_test.",
+    tooHigh: "Higher than expected for default training. Did you change epochs or the learning rate? Check the picture with plot_decision.",
+    ex: `<p>Reference runs (3 seeds, 200 epochs): 10 units → IoU 0.66, 0.68, 0.67. And it barely moves with width: 16 units → 0.66–0.68, 32 → 0.67–0.68, 64 → 0.67–0.68. With 2–5 units some seeds collapse to 0.</p>
+         <p><strong>IoU ≈ 0.67 is the signature of the pentagon</strong>: the convex hull of the 5 tips covers the star's body but misses the tips and fills the notches.</p>` },
+  { id: "b2", label: "B2. What shape does the shallow net draw with default training?", kind: "select",
+    options: ["— choose —", "a circle", "a convex pentagon (roughly)", "the star with blunt tips", "a square"], answer: 2,
+    hint: "Count the straight sides of the black boundary in plot_creases.",
+    ex: `<p>A <strong>convex pentagon</strong>, about 5 creases, one per side. It is a <strong>local minimum</strong>: moving any single crease toward a notch first makes the loss worse, so gradient descent stays there. More neurons don't fix this on their own; most extra creases end up parallel to existing sides or outside the star.</p>` },
+  { id: "b3", label: "B3. Number of flat pieces you counted for the 10-unit shallow net.", kind: "num",
+    lo: 6, hi: 56, tooLow: "Fewer than expected. Did many neurons die? Look at the creases: are some outside the square?",
+    tooHigh: "Impossible: 10 lines cut the plane into at most 56 pieces. Check that you ran count_regions on the shallow model.",
+    ex: `<p>The bound is 1 + 10 + 45 = 56. Reference runs count 12 (5 units) and 65 (16 units; bound 137). You count fewer than the bound because <strong>some crossings fall outside the square</strong> and some creases are nearly parallel.</p>` },
+  { id: "b4", label: "B4. Number of flat pieces of deep3 (3 residual blocks, width 8).", kind: "num",
+    lo: 300, hi: 1e9, tooLow: "Lower than expected. Did you count on deep3 (not a shallow model)? A deep net should give hundreds to thousands.",
+    ex: `<p>Reference: <strong>2562 pieces</strong> with 465 parameters, versus 65 pieces for a 16-unit shallow net with 65 parameters (7× the parameters, ~40× the pieces). This is <strong>depth multiplying folds</strong>.</p>
+         <p>Look at where they are: tiny pieces crowd <strong>along the star boundary</strong>, big pieces far from it. The network spends its folds where the decision is hard, like adaptive mesh refinement.</p>` },
+  { id: "b5", label: "B5. Test IoU of deep3.", kind: "num",
+    lo: 0.82, hi: 1, tooLow: "Lower than usual. Try another seed or check that training ran 200 epochs; look at the loss curve.",
+    ex: `<p>Reference: 0.91–0.93 (3 seeds), no tuning at all, the same training as the shallow nets. <strong>Depth turned a hard problem into an easy one</strong>: block 1 roughly separates, the next blocks only refine.</p>` },
+  { id: "b6", label: "B6. With 10 blocks and residual = False, how many of your 3 seeds collapsed (IoU < 0.5)?", kind: "int03",
+    ex: `<p>Reference runs: <strong>plain 10 blocks: 2 of 3 seeds collapsed</strong> to IoU 0 (constant "outside"); residual 10 blocks: 0 of 3 (IoU 0.89–0.93). With 1, 3 or 6 blocks, plain and residual performed about the same (IoU 0.84–0.95).</p>
+         <p>So <strong>residual connections did not make the net more accurate; they made depth trainable.</strong> In a plain stack of 21 ReLU layers, one bad layer (or a few dead units) blocks the gradient for everything behind it, and training never starts. Your count may differ (it is random), but you should see the same trend; if not, try more seeds.</p>` },
+  { id: "b7", label: "B7. Your best result in the challenge: smallest number of hidden units with test IoU ≥ 0.90 in ONE hidden layer (0 if you never reached 0.90).", kind: "challenge",
+    ex: `<p>Reference runs (one hidden ReLU layer, biases drawn from U(−1, 1), Adam with cosine-decay learning rate, 1000 epochs, 3 seeds each):</p>
+         <table><tr><th>units</th><th>test IoU (3 seeds)</th><th>reaches 0.90?</th></tr>
+         <tr><td>5–8</td><td>0.10–0.71</td><td>never (pentagon or collapse)</td></tr>
+         <tr><td>10–16</td><td>0.66–0.77</td><td>never</td></tr>
+         <tr><td>24</td><td>0.75–0.85</td><td>never</td></tr>
+         <tr><td>32</td><td>0.77–0.93</td><td>2 of 3 seeds</td></tr>
+         <tr><td>48</td><td>0.90–0.93</td><td>every seed</td></tr>
+         <tr><td>64</td><td>0.93–0.94</td><td>every seed</td></tr></table>
+         <p>With the <em>default</em> initialisation (zero biases, so every crease starts through the centre), even 64 units only reached 0.81–0.84 in 1500 epochs. Compare: the deep residual net with 3 blocks of width 8 reached 0.91–0.93 with 200 epochs and no tuning.</p>
+         <p>Two effects mix here. (1) <strong>Optimisation:</strong> a 10-unit star exists (Part 6: hand-built, IoU 0.80; a trained one reached 0.87), but from random weights training never found it. (2) <strong>Curved petals:</strong> the star in the data has rounded arms, and the best <em>straight</em> 10-sided star only reaches IoU ≈ 0.87 against it. Reaching 0.90 needs more straight pieces to follow the curves, so more creases. That is why the 0.90 line falls around 32–48 units even with a good recipe.</p>` },
+  { id: "b8", label: "B8. Test IoU of the hand-built 10-unit net pentagram_net() (Part 6, no training).", kind: "num",
+    lo: 0.7, hi: 0.9, tooLow: "Lower than expected. Did you call pentagram_net() without changing its arguments? Use X_test, y_test.",
+    tooHigh: "Higher than expected for the default arguments. Did you train it first?",
+    ex: `<p>Reference: <strong>0.80</strong>. It is clearly a five-pointed star (look at the plot), built with 5 pairs of parallel creases. It does not reach 1 because its arms are straight triangles while the data's arms are rounded petals; the best possible straight 10-sided star scores ≈ 0.87 here. Fine-tuning it with a small learning rate keeps the star (0.79–0.81).</p>` },
+  { id: "b9", label: "B9. Best test IoU you reached in TODO 6 with 10 hidden units WITHOUT copying the hand-built weights.", kind: "num",
+    lo: 0.5, hi: 0.95, tooLow: "Very low: is it a collapsed run? Report your best non-collapsed seed.", tooHigh: "Above what a 10-unit net can reach on this curved star. Double-check that you used X_test, y_test.",
+    ex: `<p>Reference runs, 10 units, 1000 epochs, cosine-decay learning rate:</p>
+         <table><tr><th>start</th><th>IoU over seeds</th><th>median</th></tr>
+         <tr><td>random weights (10 seeds)</td><td>0.66–0.74</td><td>0.68</td></tr>
+         <tr><td>distilled from a 64-unit net (5 seeds)</td><td>0.66–0.74</td><td>0.73</td></tr>
+         <tr><td><strong>5 random pairs of parallel creases</strong> (10 seeds)</td><td><strong>0.74–0.87</strong></td><td><strong>0.79</strong></td></tr>
+         <tr><td>hand-built pentagram, fine-tuned</td><td>0.79</td><td></td></tr></table>
+         <p>The paired start uses <strong>no information about the star</strong>: random directions and positions. It only gives the network the right <em>structure</em> (steps instead of lone ramps), and its best seed found a full five-pointed star at 0.87, the best a straight 10-sided star can do here. Random starts only ever carved one or two notches into a pentagon. See C7 for why.</p>` },
+];
+const expBox = document.getElementById("exp");
+EXP.forEach(it => {
+  const d = document.createElement("div"); d.className = "q";
+  let input;
+  if (it.kind === "select") input = `<select id="${it.id}" data-save>${it.options.map((o, j) => `<option value="${j}">${o}</option>`).join("")}</select>`;
+  else input = `<input type="text" inputmode="decimal" id="${it.id}" data-save>`;
+  d.innerHTML = `<label class="field" for="${it.id}">${it.label}</label>${input}
+    <div class="fb" id="fb_${it.id}"></div><div class="explain" id="ex_${it.id}">${it.ex}</div>`;
+  expBox.append(d);
+});
+const num = s => { s = (s || "").trim().replace(",", "."); return s === "" ? NaN : Number(s); };
+let lastB = {};
+function checkB() {
+  let ok = 0;
+  EXP.forEach(it => {
+    const el = document.getElementById(it.id), fb = document.getElementById("fb_" + it.id);
+    const v = el.value;
+    let cls = "bad", msg = "", good = false;
+    if (it.kind === "select") {
+      if (v === "0") msg = "Choose an option.";
+      else if (Number(v) === it.answer) { good = true; cls = "ok"; msg = "Matches what we expect."; }
+      else msg = "Not what most runs show. Hint: " + it.hint;
+    } else {
+      const x = num(v);
+      if (isNaN(x)) msg = "Enter a number.";
+      else if (it.kind === "num") {
+        if (x < it.lo) msg = "Hmm. " + it.tooLow;
+        else if (x > it.hi) msg = "Hmm. " + it.tooHigh;
+        else { good = true; cls = "ok"; msg = "Plausible. Compare with the reference runs below."; }
+      } else if (it.kind === "int03") {
+        if (![0, 1, 2, 3].includes(x)) msg = "Enter 0, 1, 2 or 3.";
+        else { good = true; cls = x >= 1 ? "ok" : "warn"; msg = x >= 1 ? "That is the typical behaviour." : "None collapsed. Possible with lucky seeds; check the loss curves anyway and read below."; }
+      } else if (it.kind === "challenge") {
+        if (x < 0 || !Number.isInteger(x)) msg = "Enter a whole number of units (or 0).";
+        else if (x === 0) { good = true; cls = "warn"; msg = "You didn't reach 0.90. That is a valid result: explain in C5 what you tried."; }
+        else if (x < 24) { good = true; cls = "warn"; msg = `Remarkable: ${x} units is below every reference run. Double-check with X_test, y_test and show the plot in your notebook; if it holds, tell your teacher!`; }
+        else { good = true; cls = "ok"; msg = `Good: ${x} units. Compare with the reference table below.`; }
+      }
+    }
+    fb.className = "fb " + cls; fb.textContent = msg;
+    if (el.tagName === "INPUT") el.className = v.trim() ? (good ? "right" : "wrong") : "";
+    if (v && v !== "0" || it.kind === "challenge" && v.trim() !== "") document.getElementById("ex_" + it.id).classList.add("show");
+    if (good) ok++;
+    lastB[it.id] = { value: it.kind === "select" ? it.options[Number(v)] : v, ok: good };
+  });
+  document.getElementById("scoreB").textContent = `Plausible: ${ok} / ${EXP.length}`;
+  save();
+}
+document.getElementById("checkB").addEventListener("click", checkB);
+
+// ===================== PART C =====================
+const OPEN = [
+  { id: "c1", q: "Explain to a classmate who missed the lab what a ReLU network does to the input space. Use the words fold, stretch and straight cut, and refer to one of your plots.",
+    m: `<p>Each ReLU neuron puts a <strong>straight crease</strong> in the input plane: on one side it outputs 0 (the paper is flattened), on the other it grows linearly (the paper is tilted and <strong>stretched</strong>). A layer combines many creases, producing a <strong>folded</strong> sheet made of flat pieces (the colour map of <code>count_regions</code>).</p>
+        <p>The next layer creases this already folded sheet, and so on. In the origami view you see the red star points being pushed into one corner of the space, while the blue points spread out. Finally, the output neuron is a logistic regression: <strong>one straight cut</strong> in the last hidden space. Unfolded back into the original plane, that one cut becomes the curved-looking star boundary, which is really made of thousands of tiny straight segments.</p>` },
+  { id: "c2", q: "Shallow network: is its failure on the star a problem of CAPACITY (it cannot represent the star) or of OPTIMIZATION (training does not find it)? Use evidence from your experiments.",
+    m: `<p><strong>Mostly optimisation</strong>, plus a smaller effect of the star's curved shape.</p>
+        <p><strong>Capacity is there, even with 10 units.</strong> <code>pentagram_net()</code> draws a five-pointed star with 10 hidden ReLUs (IoU 0.80 with no training). With 32–64 units, trained nets reach 0.90–0.94. Yet with default training every width from 4 to 64 stops at the pentagon (IoU ≈ 0.67), and 10 units trained from random weights never get beyond 0.74. Same architecture, much better solution available: that is the definition of an optimisation problem. The <strong>pentagon is a local minimum</strong>: it already gives ~93% accuracy, and turning it into a star requires moving several creases at once through worse intermediate shapes.</p>
+        <p><strong>The curved petals add a real limit.</strong> A shallow net's boundary is made of straight segments, and its creases are infinite lines, so it cannot add a local "bend" without that crease affecting the whole plane. A straight 10-sided star scores at most ≈ 0.87 against this rounded star; to follow the curves you need more creases. So "how many units for IoU ≥ 0.90?" (≈ 32–48) is a different question from "how many units for a star?" (10).</p>
+        <p>The deep net reaches 0.91–0.93 with default training: depth makes the good solutions much easier to find.</p>` },
+  { id: "c3", q: "Why do deep networks get so many more flat pieces than shallow ones with a similar number of parameters? Why is that useful?",
+    m: `<p>A shallow layer's pieces come from crossings of n lines: at most ~n²/2. In a deep net, layer k+1 creases the sheet that layer k already folded. One new crease in the folded space corresponds to <strong>several creases in the original plane</strong>, one per layer of paper it cuts through (like cutting a folded paper: one cut, many holes when you unfold it). So the number of pieces can grow <strong>multiplicatively with depth</strong> (Montúfar et al., 2014).</p>
+        <p>Useful because complex boundaries need many straight pieces, and depth gets them with far fewer parameters. Also, repeated structure is reused: the star's 5 tips are similar, and folding lets the network <strong>build one tip and copy it</strong> by symmetry. This is the same reason CNNs reuse edge detectors across an image.</p>` },
+  { id: "c4", q: "Did the residual (skip) connections help? When, and why? Use your TODO 2 and TODO 3 results.",
+    m: `<p>In our reference runs, <strong>not for shallow-depth networks</strong>: with 1, 3 or 6 blocks, plain and residual nets reached similar IoU (0.84–0.95). <strong>Yes, decisively, for the deepest one</strong>: with 10 blocks (21 ReLU layers) the plain net collapsed to "outside everywhere" in 2 of 3 seeds, with a flat loss curve stuck at ≈ 0.46, exactly the loss of predicting "17% inside" for every point, while the residual net trained in every seed.</p>
+        <p>Why: the block computes <code>h + F(h)</code>, whose gradient is <code>I + F′(h)</code>. The identity term carries the gradient back even when <code>F′</code> is small or zero (dead or saturated units). In a plain stack the gradient is a product of 21 factors and can vanish; one dead layer blocks all the layers behind it. Geometrically, each residual block only adds a <strong>small correction fold</strong> to the current sheet, instead of rebuilding it from scratch.</p>
+        <p>Take-away: <strong>residuals don't add accuracy by magic; they make depth trainable</strong>, which is why ResNets can have 50–150 layers.</p>` },
+  { id: "c5", q: "Optimization challenge: what did you try, what worked, what didn't, and why do you think so?",
+    m: `<p>There is no single right answer; good answers report <strong>controlled experiments</strong> (change one thing at a time, several seeds, test IoU). Things that usually matter:</p>
+        <p>• <strong>Where the creases start.</strong> With the default initialisation (Glorot weights, zero biases) every crease passes through the origin, so they all start bunched at the centre of the star. Random biases spread them out, but if the weights are small the creases can end up outside the square, where they do nothing. Creases must start <em>inside the data</em>.<br>
+        In our reference runs, the same 32-unit net reached IoU 0.69–0.76 with zero biases (1500 epochs), and 0.77–0.93, with two of three seeds ≥ 0.90, with biases drawn from U(−1, 1) (1000 epochs), the rest unchanged.<br>
+        • <strong>Learning-rate schedule.</strong> Larger learning rate first (to get out of the pentagon), then decay (cosine or exponential) to sharpen the tips.<br>
+        • <strong>Longer training</strong> (1000+ epochs): the tips are small areas with few points; their gradient is weak.<br>
+        • <strong>Restarts:</strong> the result depends strongly on the seed; keeping the best of 3–5 runs is legitimate if you evaluate on the test set only once at the end (or better, choose with a validation set).<br>
+        • <strong>Things that often don't help:</strong> just adding units with default training (stays at the pentagon), heavy class weights (they reward a big convex blob), BatchNorm in a single layer (it pushes all neurons to similar statistics, discouraging specialised creases).</p>` },
+  { id: "c6", q: "In practice we use deep networks rather than one huge hidden layer. Using what you saw today, give two reasons.",
+    m: `<p>1. <strong>Efficiency of representation:</strong> depth multiplies folds, so it builds complex, local, repeated structure with far fewer parameters (thousands of pieces with 465 parameters vs. a few dozen with 65). A shallow net's creases are infinite lines, so every local detail (a tip, a notch, a curved petal) costs creases that affect the whole plane and must be compensated elsewhere; depth makes local details cheap.</p>
+        <p>2. <strong>Easier optimization in practice:</strong> each layer solves a simpler sub-problem (rough separation, then refinement), so the deep net found the star with default settings while the shallow one needed careful tuning and luck. With residual connections and good initialisation, even very deep nets train reliably.</p>
+        <p>Bonus: hierarchical features are <strong>reusable and interpretable</strong> (edges → parts → objects in images), and the hidden representations transfer to other tasks. The caveat: deeper is not automatically better: it needs the right tools (ReLU, good init, residuals, normalisation) to train.</p>` },
+  { id: "c7", q: "A 10-unit star exists, but training from random weights does not find it. Explain why, and say what helped (or would help) gradient descent find it. Use your TODO 6 results.",
+    m: `<p><strong>Why training misses it</strong></p>
+        <p>1. <strong>The solution has a very specific structure.</strong> In the hand-built net the 10 neurons come in 5 <em>exact pairs</em>: same direction, biases differing by a small amount, output weights <code>+s</code> and <code>−s</code>, and large weights so each pair is a sharp step. From random weights, two neurons have no reason to become exactly parallel, and nothing in the gradient pulls them together. It is a narrow region of weight space: all 10 neurons must play their role at the same time.</p>
+        <p>2. <strong>The pentagon is a trap.</strong> Five neurons on the pentagon's sides give ~93% accuracy quickly. To become a star, creases must move <em>outward</em> to the lines through the tips, and a second, negative copy must appear next to each. Every intermediate configuration is worse than the pentagon, so the loss surface has a barrier and gradient descent stays in the pentagon's basin.</p>
+        <p>3. <strong>No spare neurons.</strong> With exactly the minimum, every neuron must be useful. One dead ReLU, or one crease stuck doing a pentagon side, and the star is impossible. With 32–64 units there are many ways to place useful creases, and spare neurons replace failed ones: overparameterisation turns "find the one needle" into "find any of many needles".</p>
+        <p>4. <strong>Weak signal from small regions.</strong> Tips and notches are small areas with few points; once the pentagon is in place, their contribution to the loss and gradient is small.</p>
+        <p><strong>What helps</strong> (reference results, 10 units): random start 0.66–0.74; distillation from a 64-unit net 0.66–0.74 (it gives smoother targets but not the missing structure); <strong>start as 5 random pairs of parallel creases: 0.74–0.87, median 0.79</strong>, with a full star at 0.87 (the best a straight 10-sided star can reach here). Starting from the hand-built net and fine-tuning keeps the star (0.79). Other reasonable ideas: many restarts and keep the best, train a wide net and <em>prune</em> to 10 neurons, curriculum (first a sharper polygonal star, then the real labels), more samples near the boundary.</p>
+        <p><strong>The lesson:</strong> the smallest network that <em>can</em> represent a function is usually the hardest to <em>train</em>. In practice we use wider or deeper networks not because the task needs that many neurons, but because gradient descent needs the slack. And when we know the structure of a good solution (here: steps along lines), building it into the architecture or the initialisation helps more than training longer: the same idea behind convolutions, residual blocks and good initialisations.</p>` },
+];
+const openBox = document.getElementById("open");
+const selfMarks = {};
+OPEN.forEach((it, i) => {
+  const d = document.createElement("div"); d.className = "q";
+  d.innerHTML = `<label class="field" for="${it.id}">C${i + 1}. ${it.q}</label>
+    <textarea id="${it.id}" data-save></textarea>
+    <div class="row-btns"><button type="button" class="secondary small" id="show_${it.id}" disabled>Compare with a model answer</button></div>
+    <div class="explain" id="model_${it.id}"><p><strong>Model answer.</strong></p>${it.m}
+      <div class="self">How close was your answer?
+        <button type="button" class="secondary small" data-self="${it.id}" data-v="Covered the key ideas">Covered the key ideas</button>
+        <button type="button" class="secondary small" data-self="${it.id}" data-v="Partly">Partly</button>
+        <button type="button" class="secondary small" data-self="${it.id}" data-v="Missed it">Missed it</button></div></div>`;
+  openBox.append(d);
+});
+function refreshOpen() {
+  OPEN.forEach(({ id }) => {
+    const words = document.getElementById(id).value.trim().split(/\s+/).filter(Boolean).length;
+    document.getElementById("show_" + id).disabled = words < 20;
+  });
+}
+openBox.addEventListener("input", refreshOpen);
+openBox.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id.startsWith("show_")) document.getElementById("model_" + b.id.slice(5)).classList.add("show");
+  else if (b.dataset.self) {
+    selfMarks[b.dataset.self] = b.dataset.v;
+    openBox.querySelectorAll(`[data-self=${b.dataset.self}]`).forEach(x => x.setAttribute("aria-pressed", x === b));
+    save();
+  }
+});
+
+// ===================== SAVE / LOAD =====================
+const KEY = "ia2-w10-nn-origami";
+function save() {
+  const data = { _self: selfMarks, _mcq: mcqState };
+  document.querySelectorAll("[data-save]").forEach(el => {
+    if (el.type === "radio") { if (el.checked) data[el.name] = el.value; } else data[el.id] = el.value;
+  });
+  try { localStorage.setItem(KEY, JSON.stringify(data)); document.getElementById("saved").textContent = "Saved in this browser"; } catch (e) {}
+}
+function load() {
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  document.querySelectorAll("[data-save]").forEach(el => {
+    if (el.type === "radio") el.checked = data[el.name] === el.value; else if (data[el.id] != null) el.value = data[el.id];
+  });
+  Object.assign(mcqState, data._mcq || {});
+  MCQ.forEach((_, i) => { if (mcqState[i]) checkA(i, true); });
+  Object.entries(data._self || {}).forEach(([id, v]) => {
+    selfMarks[id] = v; document.getElementById("model_" + id)?.classList.add("show");
+    openBox.querySelectorAll(`[data-self=${id}]`).forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v));
+  });
+}
+load(); refreshOpen(); updateScoreA();
+document.addEventListener("input", e => { if (e.target.matches("[data-save]")) save(); });
+document.addEventListener("change", e => { if (e.target.matches("[data-save]")) save(); });
+
+// ===================== DOWNLOAD =====================
+const txt = id => (document.getElementById(id).value || "").trim() || "(no answer)";
+document.getElementById("dlBtn").addEventListener("click", () => {
+  const name = document.getElementById("student").value.trim();
+  if (!name) { alert("Please write your full name first (top of the page)."); document.getElementById("student").focus(); return; }
+  checkB();
+  let out = `IA2 WEEK 10 - WHAT IS A NEURAL NETWORK DOING? (ORIGAMI LAB)\nStudent: ${name}\nDate: ${new Date().toLocaleString()}\n\n`;
+  out += "PART A - CONCEPTS\n";
+  MCQ.forEach((it, i) => {
+    const s = document.querySelector(`input[name=a${i}]:checked`);
+    const st = mcqState[i] || {};
+    out += `A${i + 1}. ${s ? it.o[Number(s.value)] : "(no answer)"} ${st.tries ? `[${s && Number(s.value) === it.a ? "correct" : "incorrect"}; tries: ${st.tries}; first try ${st.first ? "right" : "wrong"}]` : "[not attempted]"}\n`;
+  });
+  out += "\nPART B - EXPERIMENTS\n";
+  EXP.forEach(it => out += `${it.label}\n  ${lastB[it.id]?.value || "(no answer)"} [${lastB[it.id]?.ok ? "plausible" : "check"}]\n`);
+  out += "\nPART C - EXPLANATIONS\n";
+  OPEN.forEach((it, i) => out += `\nC${i + 1}. ${it.q}\n${txt(it.id)}\nSelf-assessment: ${selfMarks[it.id] || "(model answer not checked)"}\n`);
+  const blob = new Blob([out], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `ia2_w10_origami_${name.replace(/[^\p{L}\p{N}]+/gu, "_")}.txt`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+</script>
+</body>
+</html>
